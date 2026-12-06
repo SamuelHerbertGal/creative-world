@@ -1,0 +1,16 @@
+{
+  "name": "your-very-own-world-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Play-together server for Your Very Own World: holds each shared world and relays moves, blocks and chat.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,475 @@
+/* ======================= YOUR VERY OWN WORLD ======================= */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1016;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  color: #f2f6fa;
+  /* Stop text selection / drag-select while swinging the mouse around */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: default;
+}
+
+.hidden { display: none !important; }
+
+/* ----------------------------- HUD ----------------------------- */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;  /* the HUD must never eat a click meant for the world */
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  opacity: 0.85;
+  transition: transform 90ms ease;
+}
+#crosshair::before,
+#crosshair::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+}
+#crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; }
+#crosshair::after  { top: 50%; left: 0; height: 2px; width: 100%; margin-top: -1px; }
+
+#readout {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.tag {
+  background: rgba(96, 205, 255, 0.22);
+  border: 1px solid rgba(96, 205, 255, 0.55);
+  color: #9fe3ff;
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+/* ----------------------------- Kingdoms ----------------------------- */
+#conquest { color: rgba(255, 255, 255, 0.6); font-size: 12px; }
+
+#modeTag {
+  background: rgba(143, 210, 122, 0.2);
+  border-color: rgba(143, 210, 122, 0.5);
+  color: #bfe9ab;
+}
+#modeTag.fighting {
+  background: rgba(230, 100, 90, 0.22);
+  border-color: rgba(230, 100, 90, 0.6);
+  color: #ffb9ae;
+}
+
+/* The name of whoever's land you are on, up where you cannot miss it. */
+#banner {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 0.03em;
+  padding: 5px 18px;
+  border-radius: 999px;
+  background: rgba(8, 12, 18, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+#banner.mine { border-color: rgba(143, 210, 122, 0.6); color: #bfe9ab; }
+
+/* Health and weapons sit bottom-right, clear of the block hotbar. */
+#vitals {
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  display: grid;
+  grid-template-columns: 150px auto;
+  gap: 5px 9px;
+  align-items: center;
+  justify-items: end;
+}
+
+#hpTrack {
+  width: 150px;
+  height: 13px;
+  border-radius: 999px;
+  background: rgba(8, 12, 18, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+#hpFill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #d2453a, #e98b52);
+  transition: width 140ms linear;
+}
+#hpText {
+  font-size: 12px;
+  font-weight: bold;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+#weapons {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.weapon {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgba(8, 12, 18, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+.weapon.on {
+  border-color: #fff;
+  color: #fff;
+  background: rgba(60, 80, 100, 0.8);
+}
+.weapon .num { opacity: 0.5; margin-right: 4px; }
+
+/* A red wash across the whole screen for a moment when you take a hit. */
+#hurt {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(190, 30, 20, 0) 48%, rgba(190, 30, 20, 0.5) 100%);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+#hurt.show { opacity: 1; transition: opacity 60ms ease; }
+
+#story {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ----------------------------- Other players ----------------------------- */
+#who {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+#who .me { color: #8fd27a; font-weight: bold; }
+#who .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+/* ----------------------------- Chat ----------------------------- */
+#chat {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: min(420px, 46vw);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#chatLog {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  max-height: 32vh;
+  overflow: hidden;
+  /* Quiet chat should not sit over the view forever, but it must come back the
+     moment anything is said -- see .awake below. */
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+#chatLog.awake { opacity: 1; }
+
+#chatLog .line {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 9px;
+  background: rgba(8, 12, 18, 0.62);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  overflow-wrap: anywhere;
+}
+#chatLog .line b { color: #9fe3ff; }
+#chatLog .line.system { color: rgba(255, 255, 255, 0.6); font-style: italic; }
+
+/* The one HUD element that has to be clickable, because it is a text field. */
+#chatInput {
+  pointer-events: auto;
+  font-family: inherit;
+  font-size: 14px;
+  color: #f2f6fa;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(143, 210, 122, 0.75);
+  background: rgba(8, 12, 18, 0.88);
+  outline: none;
+}
+
+/* ----------------------------- Hotbar ----------------------------- */
+#tray {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#blockName {
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+/* Sized so the ten number-key blocks fill the first row exactly and the
+   rest wrap onto a second. */
+#hotbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  max-width: min(92vw, 540px);
+  background: rgba(8, 12, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+}
+
+.slot {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 7px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: #222;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 2px;
+  transition: transform 90ms ease, border-color 90ms ease;
+}
+.slot .num {
+  font-size: 10px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+.slot.on {
+  border-color: #ffffff;
+  transform: translateY(-5px) scale(1.06);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+#toast {
+  position: absolute;
+  bottom: 172px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(8, 12, 18, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+#toast.show { opacity: 1; }
+
+/* ----------------------------- Overlay ----------------------------- */
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #2d6ea8 0%, #16293c 55%, #0b1016 100%);
+  z-index: 10;
+}
+
+#panel {
+  width: min(680px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
+  text-align: center;
+  padding: 30px 32px 26px;
+  border-radius: 18px;
+  background: rgba(10, 16, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: clamp(30px, 6vw, 52px);
+  letter-spacing: 0.01em;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+h1::first-letter { color: #8fd27a; }
+
+#tagline {
+  margin: 0 0 22px;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 15px;
+}
+
+#barTrack {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+#barFill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #8fd27a, #58c1e8);
+  transition: width 120ms linear;
+}
+#loadingText {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 11px;
+  transition: transform 80ms ease, filter 80ms ease;
+}
+button:active { transform: translateY(1px); }
+
+.big {
+  padding: 15px 38px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #10210f;
+  background: linear-gradient(180deg, #a5e08c, #6fbc56);
+  box-shadow: 0 5px 0 #43803a;
+}
+.big:hover { filter: brightness(1.07); }
+
+.small {
+  margin-top: 4px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.small:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* ----------------------------- Name and server fields ----------------------------- */
+input {
+  font-family: inherit;
+  font-size: 15px;
+  color: #f2f6fa;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  outline: none;
+}
+input:focus { border-color: rgba(143, 210, 122, 0.8); background: rgba(255, 255, 255, 0.11); }
+input::placeholder { color: rgba(255, 255, 255, 0.35); }
+
+#nameRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+#nameRow label { font-size: 14px; color: rgba(255, 255, 255, 0.72); }
+#nameRow input { width: 190px; text-align: center; }
+
+#together {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  margin-bottom: 12px;
+}
+.field label { font-size: 13px; color: rgba(255, 255, 255, 0.78); }
+.field .hint { font-size: 11px; color: rgba(255, 255, 255, 0.42); }
+
+#netStatus {
+  margin: 12px 0 0;
+  min-height: 1.2em;
+  font-size: 13px;
+  color: #9fe3ff;
+}
+#netStatus.bad { color: #ffb4a8; }
+
+#keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 7px 16px;
+  margin: 24px 0 18px;
+  text-align: left;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.key b {
+  display: inline-block;
+  min-width: 78px;
+  color: #fff;
+}
+
+#seedLine {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+#seedVal { color: rgba(255, 255, 255, 0.72); font-weight: bold; }
